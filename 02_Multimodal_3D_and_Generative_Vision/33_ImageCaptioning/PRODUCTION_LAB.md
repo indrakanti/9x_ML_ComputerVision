@@ -82,7 +82,7 @@ build-native/02_Multimodal_3D_and_Generative_Vision/33_ImageCaptioning/cpp/cv9x_
   --bundle runs/module33-cifar10/export --image /path/to/photo.png
 ```
 
-Outputs a JSON caption, backend, and **single image-to-text warm-model inference latency in milliseconds**, including decoding and preprocessing, but excluding model initialization. CPU CI uses the existing pinned ONNX Runtime 1.20.1 SDK plus OpenCV, OpenSSL and nlohmann-json. It tests **native/Python caption equality on a lossless 32×32 real PNG** and confirms modified model bytes are rejected.
+Outputs a JSON caption, backend, and **measured native CPU p50/p95/mean image-to-text latency plus peak process RSS** over ten warm inferences after two warm-ups. Timing includes image decoding, preprocessing and autoregressive ONNX inference, but excludes session initialization. CPU CI uses the existing pinned ONNX Runtime 1.20.1 SDK plus OpenCV, OpenSSL and nlohmann-json. It tests **native/Python caption equality on a lossless 32×32 real PNG** and confirms modified model bytes are rejected.
 
 **Known limits:** PIL and OpenCV image resizing are not guaranteed pixel-exact on arbitrary camera sizes; the test only establishes lossless 32×32 parity. This baseline is small and slow on larger vocabularies because it re-evaluates the decoder for each token rather than caching recurrent state. Jetson/TensorRT/other hardware targets have **not** been benchmarked or validated. There are no safety-qualified guarantees.
 
