@@ -51,7 +51,9 @@ def verify(binary: Path, bundle: Path) -> None:
         result = subprocess.run(command, text=True, capture_output=True, check=True)
         actual = json.loads(result.stdout)
         if actual["caption"] != expected or actual["inference_ms"] < 0:
-            raise AssertionError(f"caption mismatch: C++={actual['caption']!r}, Python={expected!r}")
+            raise AssertionError(
+                f"caption mismatch: C++={actual['caption']!r}, Python={expected!r}"
+            )
         tampered = Path(directory) / "bad"
         tampered.mkdir()
         for name in ("manifest.json", "captioner.onnx"):
