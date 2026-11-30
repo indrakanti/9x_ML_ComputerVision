@@ -1,12 +1,12 @@
 [tool.pytest.ini_options]
 testpaths = ["."]
 addopts = "-ra"
-norecursedirs = [".git", ".venv", "build", "build-*", "dist", "checkpoints", "runs"]
+norecursedirs = ["Projects", ".git", ".venv", "build", "build-*", "dist", "checkpoints", "runs"]
 
 [tool.ruff]
 target-version = "py310"
 line-length = 100
-exclude = [".venv", "build", "build-native", "dist"]
+exclude = ["Projects", ".venv", "build", "build-native", "dist"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
