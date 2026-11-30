@@ -210,5 +210,17 @@ jobs:
             build-native/02_Multimodal_3D_and_Generative_Vision/32_TextImageEmbeddings/cpp/cv9x_module32_classify \
             build-native/module32-smoke/export
 
+      - name: Module 33 train, evaluate, export and native caption parity
+        run: |
+          python 02_Multimodal_3D_and_Generative_Vision/33_ImageCaptioning/python/production.py train \
+            --dataset synthetic --max-train 40 --max-test 20 \
+            --epochs 1 --batch-size 10 --output build-native/module33-smoke
+          python 02_Multimodal_3D_and_Generative_Vision/33_ImageCaptioning/python/production.py export \
+            --checkpoint build-native/module33-smoke/model.pt \
+            --output build-native/module33-smoke/export
+          python 02_Multimodal_3D_and_Generative_Vision/33_ImageCaptioning/python/onnx_parity.py \
+            build-native/02_Multimodal_3D_and_Generative_Vision/33_ImageCaptioning/cpp/cv9x_module33_onnx \
+            build-native/module33-smoke/export
+
       - name: Test native C++
         run: ctest --test-dir build-native --output-on-failure

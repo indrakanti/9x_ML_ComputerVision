@@ -2,6 +2,8 @@
 
 **Learning objective:** connect image patch embeddings to a text decoder through scaled dot-product cross-attention, then run an optional pretrained captioning model on a real image.
 
+**End-to-end production lab:** [Train a CNN–GRU captioner, evaluate real image-caption pairs, export ONNX, and run native C++17 image-to-text inference](PRODUCTION_LAB.md). The original attention fixture remains a Level 1 exercise.
+
 ## Architecture
 
 ```text
