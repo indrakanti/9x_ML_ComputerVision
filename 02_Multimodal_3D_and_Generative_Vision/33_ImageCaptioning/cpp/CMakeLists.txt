@@ -9,3 +9,26 @@ else()
   endif()
 endif()
 add_test(NAME module33_attention COMMAND cv9x_module33_captioning)
+
+# Real ONNX Runtime CPU inference of an exported CNN/GRU caption generator.
+if(CV9X_ONNXRUNTIME_ROOT)
+  find_package(OpenCV REQUIRED COMPONENTS core imgproc imgcodecs)
+  find_package(OpenSSL REQUIRED COMPONENTS Crypto)
+  find_package(nlohmann_json 3.10 REQUIRED)
+  add_executable(cv9x_module33_onnx captioner_infer.cpp)
+  target_compile_features(cv9x_module33_onnx PRIVATE cxx_std_17)
+  target_include_directories(cv9x_module33_onnx PRIVATE "${CV9X_ONNXRUNTIME_ROOT}/include")
+  target_link_libraries(cv9x_module33_onnx PRIVATE
+    "${CV9X_ONNXRUNTIME_LIB}" ${OpenCV_LIBS}
+    OpenSSL::Crypto nlohmann_json::nlohmann_json)
+  set_target_properties(cv9x_module33_onnx PROPERTIES
+    BUILD_RPATH "${CV9X_ONNXRUNTIME_ROOT}/lib")
+  if(MSVC)
+    target_compile_options(cv9x_module33_onnx PRIVATE /W4)
+  else()
+    target_compile_options(cv9x_module33_onnx PRIVATE -Wall -Wextra -Wpedantic)
+    if(CV9X_WARNINGS_AS_ERRORS)
+      target_compile_options(cv9x_module33_onnx PRIVATE -Werror)
+    endif()
+  endif()
+endif()
