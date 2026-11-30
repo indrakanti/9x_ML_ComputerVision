@@ -234,11 +234,26 @@ def train(args: argparse.Namespace) -> None:
         {"model": model.state_dict(), "vocab": vocab, "dataset": args.dataset,
          "seed": args.seed}, args.output / "model.pt",
     )
+    baseline_caption = sorted(
+        Counter(pair[1] for pair in train_pairs).items(),
+        key=lambda item: (-item[1], item[0]),
+    )[0][0]
+    baseline_exact = sum(
+        pair[1].lower() == baseline_caption.lower() for pair in validation_pairs
+    ) / len(validation_pairs)
+    baseline_bleu1 = sum(
+        unigram_precision(pair[1], baseline_caption) for pair in validation_pairs
+    ) / len(validation_pairs)
     result = {
         "dataset": args.dataset, "train_samples": len(train_pairs),
         "test_samples": len(validation_pairs), "seed": args.seed,
         "epochs": args.epochs, "loss": history,
         "metrics": evaluate(model, validation, vocab),
+        "constant_caption_baseline": {
+            "caption": baseline_caption,
+            "exact_match": baseline_exact,
+            "mean_sentence_bleu1": baseline_bleu1,
+        },
     }
     (args.output / "metrics.json").write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps(result, indent=2))
