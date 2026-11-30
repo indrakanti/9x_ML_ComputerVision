@@ -49,7 +49,7 @@ def verify(binary: Path, bundle: Path) -> None:
         ]
         result = subprocess.run(command, text=True, capture_output=True, check=True)
         actual = json.loads(result.stdout)
-        if actual["caption"] != expected or actual["inference_ms"] < 0:
+        if actual["caption"] != expected or actual["benchmark"]["latency_p50_ms"] < 0:
             raise AssertionError(
                 f"caption mismatch: C++={actual['caption']!r}, Python={expected!r}"
             )
