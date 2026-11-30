@@ -1,11 +1,14 @@
 // Reusable ONNX Runtime image→text autoregressive inference, C++17 CPU.
 #include <onnxruntime_cxx_api.h>
+#include <sys/resource.h>
 #include <nlohmann/json.hpp>
 #include <openssl/evp.h>
 #include <opencv2/imgcodecs.hpp>
 #include <opencv2/imgproc.hpp>
 
+#include <algorithm>
 #include <array>
+#include <numeric>
 #include <chrono>
 #include <cmath>
 #include <filesystem>
@@ -162,14 +165,43 @@ int main(int argc, char** argv) {
             std::string(argv[3]) != "--image")
             throw std::invalid_argument("usage: cv9x_module33_onnx --bundle DIR --image PNG");
         Captioner model(argv[2]);
-        const auto start = std::chrono::steady_clock::now();
-        const std::string sentence = model.caption(argv[4]);
-        const auto finish = std::chrono::steady_clock::now();
-        const double elapsed = std::chrono::duration<double, std::milli>(finish-start).count();
+        constexpr int warmup = 2;
+        constexpr int repeats = 10;
+        for (int repeat = 0; repeat < warmup; ++repeat)
+            (void)model.caption(argv[4]);
+        std::vector<double> elapsed;
+        std::string sentence;
+        for (int repeat = 0; repeat < repeats; ++repeat) {
+            const auto start = std::chrono::steady_clock::now();
+            sentence = model.caption(argv[4]);
+            const auto finish = std::chrono::steady_clock::now();
+            elapsed.push_back(
+                std::chrono::duration<double, std::milli>(finish - start).count());
+        }
+        std::sort(elapsed.begin(), elapsed.end());
+        const auto percentile = [&](double fraction) {
+            const double position = (elapsed.size() - 1) * fraction;
+            const auto index = static_cast<std::size_t>(position);
+            if (index + 1 == elapsed.size()) return elapsed.back();
+            const double weight = position - static_cast<double>(index);
+            return elapsed[index] * (1.0 - weight) + elapsed[index + 1] * weight;
+        };
+        struct rusage usage {};
+        if (getrusage(RUSAGE_SELF, &usage) != 0)
+            throw std::runtime_error("cannot read native process memory");
         std::cout << nlohmann::json({
             {"caption", sentence},
-            {"inference_ms", elapsed},
             {"backend", "onnxruntime_cpp_cpu"},
+            {"benchmark", {
+                {"warmup", warmup},
+                {"repeats", repeats},
+                {"latency_p50_ms", percentile(0.5)},
+                {"latency_p95_ms", percentile(0.95)},
+                {"latency_mean_ms",
+                    std::accumulate(elapsed.begin(), elapsed.end(), 0.0) / repeats},
+                {"peak_process_rss_kib", usage.ru_maxrss},
+                {"scope", "warm-model image decode/preprocess, ONNX greedy decode"},
+            }},
         }).dump() << '\n';
     } catch (const std::exception& error) {
         std::cerr << "Module 33 C++ inference: " << error.what() << '\n';
